@@ -15,7 +15,7 @@ A crescente adoção de interfaces conversacionais e assistentes baseados em lin
 \section{Definição do Problema}
 \label{sec:problema}
 
-Apesar do papel centralizador dos agregadores de viagem corporativa, a camada de busca de muitos sistemas atualmente implantados permanece léxica e organizada por vertical de conteúdo. Cada serviço (hotéis, ferroviário, aéreo) expõe seu próprio \textit{endpoint} de busca; o agregador encaminha a \textit{string} de consulta bruta para todos os serviços disponíveis em um processo de \textit{fan-out} indiscriminado, e aplica um ranqueamento fixo baseado em prioridade à união dos resultados retornados. A recuperação dentro de cada serviço baseia-se em correspondência de padrões ou substrings contra campos de nome e código.
+Apesar do papel centralizador dos agregadores de viagem corporativa, a camada de busca de muitos sistemas atualmente implantados permanece léxica e organizada por fonte de conteúdo. Cada serviço (hotéis, ferroviário, aéreo) expõe seu próprio \textit{endpoint} de busca; o agregador encaminha a \textit{string} de consulta bruta para todos os serviços disponíveis em um processo de \textit{fan-out} indiscriminado, e aplica um ranqueamento fixo baseado em prioridade à união dos resultados retornados. A recuperação dentro de cada serviço baseia-se em correspondência de padrões ou substrings contra campos de nome e código.
 
 Esse design apresenta limitações práticas significativas que comprometem a qualidade da experiência de busca:
 
@@ -28,7 +28,7 @@ Esse design apresenta limitações práticas significativas que comprometem a qu
 
   \item \textbf{Consultas funcionais ou descritivas:} uma consulta como \textit{``terminal ferroviário central de alta velocidade''} ou \textit{``estação com conexão para Eurostar''} descreve características funcionais do serviço, não seu nome. Modelos léxicos não conseguem inferir relevância a partir de descrições funcionais;
 
-  \item \textbf{Consultas cross-vertical:} uma consulta como \textit{``estações de trem e hotéis em Londres''} abrange múltiplas verticais de conteúdo simultaneamente. No sistema atual, o usuário precisa formular buscas separadas em cada \textit{endpoint}, conhecendo antecipadamente a topologia dos serviços disponíveis. Essa exigência é incompatível com interfaces de linguagem natural.
+  \item \textbf{Consultas multi-fonte:} uma consulta como \textit{``estações de trem e hotéis em Londres''} abrange múltiplas fontes de conteúdo simultaneamente. No sistema atual, o usuário precisa formular buscas separadas em cada \textit{endpoint}, conhecendo antecipadamente a topologia dos serviços disponíveis. Essa exigência é incompatível com interfaces de linguagem natural.
 \end{itemize}
 
 Além das limitações de qualidade de recuperação, o \textit{fan-out} indiscriminado para todos os serviços introduz ineficiência computacional: consultas que se referem exclusivamente a hotéis também consultam o serviço ferroviário, e vice-versa, gerando latência e carga desnecessárias nos serviços subjacentes.
@@ -47,9 +47,9 @@ Este trabalho investiga como a integração de um parser de intenção baseado e
 
   Esta questão avalia o ganho global de qualidade de recuperação ao substituir o modelo léxico de produção pela arquitetura proposta. A métrica principal é o nDCG@5 (\textit{Normalized Discounted Cumulative Gain} em 5 posições), que pondera a relevância dos resultados pela sua posição no ranqueamento~\cite{jarvelin2002cumulated}. Busca-se quantificar em que medida a recuperação semântica densa supera a correspondência léxica em um corpus real de viagens corporativas.
 
-  \item[\textbf{QP2:}] Com que acurácia uma única chamada a um LLM consegue identificar as verticais de conteúdo solicitadas a partir de uma consulta em linguagem natural?
+  \item[\textbf{QP2:}] Com que acurácia uma única chamada a um LLM consegue identificar as fontes de conteúdo solicitadas a partir de uma consulta em linguagem natural?
 
-  Esta questão isola o componente de interpretação de intenção da arquitetura proposta. O parser de intenção deve identificar, a partir de uma consulta em linguagem natural, quais verticais de conteúdo (ferroviário, hoteleiro ou ambos) são relevantes para a consulta. A acurácia desse componente determina a correção do roteamento seletivo e influencia diretamente a qualidade dos resultados retornados.
+  Esta questão isola o componente de interpretação de intenção da arquitetura proposta. O parser de intenção deve identificar, a partir de uma consulta em linguagem natural, quais fontes de conteúdo (ferroviário, hoteleiro ou ambas) são relevantes para a consulta. A acurácia desse componente determina a correção do roteamento seletivo e influencia diretamente a qualidade dos resultados retornados.
 
   \item[\textbf{QP3:}] Como os ganhos de recuperação variam entre categorias de consulta, tais como consultas com erros de digitação ou abreviações, escritas em outros idiomas, descritas por função ou contexto, ou formuladas como requisições detalhadas?
 
@@ -62,13 +62,13 @@ Este trabalho investiga como a integração de um parser de intenção baseado e
 \subsection{Objetivo Geral}
 \label{sec:obj-geral}
 
-Propor, implementar e avaliar empiricamente uma arquitetura de busca que integra um parser de intenção baseado em LLM, roteamento seletivo de verticais e recuperação semântica densa em um agregador corporativo de viagens existente, sem modificar os serviços legados subjacentes, e comparar sua qualidade de ranqueamento com \textit{baselines} léxico e semântico sobre um conjunto de avaliação com 90 consultas em seis categorias.
+Propor, implementar e avaliar empiricamente uma arquitetura de busca que integra um parser de intenção baseado em LLM, roteamento seletivo de fontes de conteúdo e recuperação semântica densa em um agregador corporativo de viagens existente, sem modificar os serviços legados subjacentes, e comparar sua qualidade de ranqueamento com \textit{baselines} léxico e semântico sobre um conjunto de avaliação com 90 consultas em seis categorias.
 
 \subsection{Objetivos Específicos}
 \label{sec:obj-especificos}
 
 \begin{itemize}
-  \item \textbf{OE1:} Caracterizar as limitações dos mecanismos de busca léxicos em sistemas agregadores de viagem corporativa, com ênfase em consultas ambíguas, multilíngues e cross-vertical;
+  \item \textbf{OE1:} Caracterizar as limitações dos mecanismos de busca léxicos em sistemas agregadores de viagem corporativa, com ênfase em consultas ambíguas, multilíngues e multi-fonte;
 
   \item \textbf{OE2:} Projetar uma arquitetura que combine parser de intenção LLM, roteamento seletivo e recuperação densa, integrável de forma não invasiva a um agregador existente;
 
