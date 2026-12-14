@@ -1,0 +1,91 @@
+\documentclass[brazil,oneside]{pucrs-ppgcc}
+
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{url}
+
+%================================================================
+% Autor
+\author{Eric Fernandes Monteiro}
+
+%================================================================
+% Título em português e inglês
+\title{Busca Semântica Cross-Vertical com Roteamento de Intenção Baseado em LLM em Agregadores de Viagem Corporativa}
+      {Cross-Vertical Semantic Search with LLM-Based Intent Routing in Corporate Travel Aggregators}
+
+%================================================================
+% Tipo de trabalho
+\tipotrabalho{\dissertacao}
+
+%================================================================
+% Versão (usar \banca para envio à banca, \final para homologação)
+\versaovolume{\banca}
+
+%================================================================
+% Grau
+\grau{\mestre}
+
+%================================================================
+% Orientador
+\generoori{\orientador}
+\orientador{Prof. Dr. Afonso Sales}
+
+%================================================================
+% Ficha catalográfica (preencher quando versão final)
+% \fichacatalografica{src/ficha.png}
+
+%================================================================
+% Termo de aprovação (preencher quando versão final)
+% \dataaprovacao{01}{Janeiro}{2027}
+% \avaliadorum{Prof. Dr. Avaliador UM}{PPGCC/PUCRS}
+% \avaliadordois{Prof. Dr. Avaliador DOIS}{PPGCC/PUCRS}
+
+\begin{document}
+
+%================================================================
+% Dedicatória e epígrafe (opcional)
+% \dedicatoria{}
+% \epigrafe{}{}
+
+%================================================================
+% Agradecimentos (opcional)
+% \begin{agradecimentos}
+% \end{agradecimentos}
+
+%================================================================
+% Resumo
+\begin{resumo}{agregadores de viagem corporativa, busca semântica, recuperação densa, roteamento de intenção, modelos de linguagem de grande escala, RAG}
+Este trabalho propõe uma arquitetura que integra um parser de intenção baseado em LLM, roteamento seletivo de verticais e recuperação semântica densa em um agregador de viagem corporativa existente, sem modificar os serviços legados. O sistema é avaliado sobre um corpus de 45.973 registros ferroviários e 16.723 hotéis, com 90 consultas em seis categorias. Os resultados demonstram que a recuperação semântica densa melhora o nDCG@5 de 0,154 (baseline léxico) para 0,974 (sistema proposto), com 100\% de cobertura de consultas e 93,3\% de acurácia de roteamento.
+\end{resumo}
+
+%================================================================
+% Abstract
+\begin{abstract}{corporate travel aggregators, semantic search, dense retrieval, intent routing, large language models, RAG}
+This work proposes an architecture that integrates a single-call LLM intent parser, selective vertical routing, and dense semantic retrieval into an existing corporate travel aggregator without modifying its legacy services. The system is evaluated over a corpus of 45,973 rail records and 16,723 hotels, with 90 queries across six categories. Results show that dense semantic retrieval improves nDCG@5 from 0.154 (lexical baseline) to 0.974 (proposed system), with 100\% query coverage and 93.3\% routing accuracy.
+\end{abstract}
+
+%================================================================
+% Listas e sumário
+\listoffigures
+\listoftables
+\tableofcontents
+
+%================================================================
+% Capítulos
+\include{cap1-introducao}
+\include{cap2-fundamentacao}
+\include{cap3-trabalhos-relacionados}
+\include{cap4-arquitetura}
+\include{cap5-metodologia}
+\include{cap6-resultados}
+\include{cap7-discussao}
+\include{cap8-conclusao}
+
+%================================================================
+% Bibliografia
+\bibliographystyle{ppgcc-num}
+\bibliography{referencias}
+
+\end{document}
