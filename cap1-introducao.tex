@@ -4,14 +4,47 @@
 \section{Contexto e Motivação}
 \label{sec:contexto}
 
+A transformação digital impulsionada pela inteligência artificial tem redefinido a forma como sistemas computacionais processam e respondem a necessidades informacionais complexas. Em domínios como o comércio eletrônico, sistemas corporativos e plataformas de viagem, mecanismos de busca constituem o ponto de acesso historicamente estabelecido para tarefas de recuperação de informação~\cite{white2024advancing}. Apesar dos avanços obtidos com a incorporação de técnicas de aprendizado de máquina, grande parte desses sistemas opera sobre \textit{pipelines} clássicos baseados em correspondência léxica: a consulta é recebida, documentos são recuperados por meio de índices invertidos e ranqueados por modelos de recuperação baseados em pesos estatísticos de termos~\cite{croft2015search}.
+
+A gestão de viagens corporativas depende de plataformas agregadoras que centralizam o acesso a múltiplos serviços de conteúdo heterogêneos: inventários de hotéis, redes ferroviárias, companhias aéreas e transporte terrestre. Cada serviço é mantido por um provedor independente com seu próprio esquema de dados, vocabulário e interface de consulta. Do ponto de vista de sistemas de informação empresariais, o agregador atua como centralizador: recebe a intenção do viajante e encaminha requisições aos serviços subjacentes, coletando e apresentando resultados em uma interface unificada~\cite{white2024advancing,xu2025genai}. Os tipos de conteúdo envolvidos são estruturalmente distintos por natureza: um registro de transporte (voo, trem, ônibus) é tipicamente identificado por códigos, operadores e coordenadas geográficas, enquanto um registro de hospedagem carrega nome, endereço, comodidades e categoria. Apesar dessa diversidade, ferramentas de reserva corporativa e gestores de viagens esperam uma única superfície de busca em linguagem natural que funcione de forma uniforme em todos os tipos de conteúdo, independentemente do número ou topologia dos serviços subjacentes.
+
 \section{Definição do Problema}
 \label{sec:problema}
+
+Apesar do papel centralizador dos agregadores, a camada de busca de muitos sistemas implantados permanece léxica e por vertical. Cada serviço de conteúdo expõe seu próprio \textit{endpoint}; o agregador encaminha a \textit{string} de consulta bruta para todos os serviços e aplica um ranqueamento fixo baseado em prioridade à união dos resultados. A recuperação dentro de cada serviço baseia-se em correspondência de padrões ou substrings contra campos de nome. Esse design falha em vários tipos de consulta praticamente relevantes:
+
+\begin{itemize}
+  \item uma consulta com erro de digitação (p.ex., \textit{``Munchen Hbf''} em vez de \textit{``München Hbf''}) não retorna correspondência;
+  \item uma consulta multilíngue (p.ex., em português: \textit{``estação de trem em Paris''}) não pode ser comparada lexicalmente com nomes em inglês ou alemão;
+  \item uma consulta que se refere a uma localização implícita (p.ex., \textit{``Alemanha''}) em vez de uma cidade específica não é resolvida para as cidades relevantes;
+  \item uma consulta que abrange múltiplas verticais (p.ex., \textit{``estações de trem e hotéis em Londres''}) deve ser atualmente dividida entre \textit{endpoints} pelo solicitante, que precisa conhecer a topologia dos serviços antecipadamente.
+\end{itemize}
+
+Nesse cenário, a Recuperação Aumentada por Geração (RAG, do inglês \textit{Retrieval-Augmented Generation}) emerge como uma abordagem promissora que combina memória paramétrica e não-paramétrica para aprimorar a qualidade das respostas em tarefas intensivas em conhecimento~\cite{lewis2020retrieval}. Ao combinar a capacidade de recuperação semântica com modelos de linguagem de grande escala (LLMs, do inglês \textit{Large Language Models}), sistemas baseados em recuperação densa permitem superar as limitações do casamento léxico ao comparar consultas e documentos em um espaço vetorial contínuo~\cite{reimers2019sentence}.
 
 \section{Questões de Pesquisa}
 \label{sec:questoes}
 
+Este trabalho investiga como a integração de um parser de intenção baseado em LLM, roteamento seletivo e recuperação semântica densa pode aprimorar a qualidade de ranqueamento em sistemas agregadores de viagem corporativa. Para tanto, as seguintes questões de pesquisa orientam a investigação:
+
+\begin{itemize}
+  \item \textbf{QP1:} Em que medida a arquitetura proposta, combinando recuperação semântica densa com roteamento de intenção baseado em LLM, melhora a qualidade de ranqueamento em relação à busca léxica atualmente utilizada no agregador?
+  \item \textbf{QP2:} Com que acurácia uma única chamada a um LLM consegue identificar as verticais solicitadas a partir de uma consulta em linguagem natural?
+  \item \textbf{QP3:} Como os ganhos de recuperação variam entre categorias de consulta, tais como consultas com erros de digitação ou abreviações, escritas em outros idiomas, descritas por função ou contexto, ou formuladas como requisições detalhadas?
+\end{itemize}
+
 \section{Contribuições}
 \label{sec:contribuicoes}
 
+As principais contribuições deste trabalho, no contexto de um agregador corporativo de viagens real que manipula conteúdo heterogêneo ferroviário e hoteleiro, são:
+
+\begin{itemize}
+  \item uma arquitetura que combina um parser de intenção LLM em chamada única, roteamento seletivo e recuperação densa por serviço, integrada de forma não invasiva a um agregador corporativo de viagens existente (Capítulo~\ref{chap:arquitetura});
+  \item um conjunto de avaliação de 90 consultas em seis categorias com julgamentos de relevância binários (Capítulo~\ref{chap:metodologia});
+  \item uma comparação empírica contra o \textit{baseline} léxico de produção e um \textit{baseline} semântico de \textit{fan-out} sobre 90 consultas e seis categorias de consulta (Capítulo~\ref{chap:resultados}).
+\end{itemize}
+
 \section{Organização do Trabalho}
 \label{sec:organizacao}
+
+O restante deste trabalho está organizado da seguinte forma. O Capítulo~\ref{chap:fundamentacao} apresenta a fundamentação teórica sobre recuperação de informação, representações densas, LLMs e sistemas agregadores de viagem. O Capítulo~\ref{chap:relacionados} discute os trabalhos relacionados. O Capítulo~\ref{chap:arquitetura} descreve a arquitetura proposta. O Capítulo~\ref{chap:metodologia} detalha a metodologia de avaliação. O Capítulo~\ref{chap:resultados} reporta os resultados. O Capítulo~\ref{chap:discussao} discute implicações e ameaças à validade. O Capítulo~\ref{chap:conclusao} conclui o trabalho.
