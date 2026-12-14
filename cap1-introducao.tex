@@ -4,47 +4,109 @@
 \section{Contexto e Motivação}
 \label{sec:contexto}
 
-A transformação digital impulsionada pela inteligência artificial tem redefinido a forma como sistemas computacionais processam e respondem a necessidades informacionais complexas. Em domínios como o comércio eletrônico, sistemas corporativos e plataformas de viagem, mecanismos de busca constituem o ponto de acesso historicamente estabelecido para tarefas de recuperação de informação~\cite{white2024advancing}. Apesar dos avanços obtidos com a incorporação de técnicas de aprendizado de máquina, grande parte desses sistemas opera sobre \textit{pipelines} clássicos baseados em correspondência léxica: a consulta é recebida, documentos são recuperados por meio de índices invertidos e ranqueados por modelos de recuperação baseados em pesos estatísticos de termos~\cite{croft2015search}.
+A transformação digital impulsionada pela inteligência artificial tem redefinido a forma como sistemas computacionais processam e respondem a necessidades informacionais complexas. Em domínios como o comércio eletrônico, sistemas corporativos e plataformas de viagem, mecanismos de busca constituem o ponto de acesso historicamente estabelecido para tarefas de recuperação de informação~\cite{white2024advancing}. Durante décadas, esses sistemas operaram predominantemente sobre \textit{pipelines} clássicos baseados em correspondência léxica: a consulta do usuário é recebida, documentos são recuperados por meio de índices invertidos e ranqueados por modelos de recuperação baseados em pesos estatísticos de termos~\cite{croft2015search,manning2008introduction}. Esse paradigma demonstrou ser robusto e eficiente em contextos onde a linguagem de consulta e a linguagem dos documentos indexados compartilham o mesmo vocabulário e convenções de escrita.
 
-A gestão de viagens corporativas depende de plataformas agregadoras que centralizam o acesso a múltiplos serviços de conteúdo heterogêneos: inventários de hotéis, redes ferroviárias, companhias aéreas e transporte terrestre. Cada serviço é mantido por um provedor independente com seu próprio esquema de dados, vocabulário e interface de consulta. Do ponto de vista de sistemas de informação empresariais, o agregador atua como centralizador: recebe a intenção do viajante e encaminha requisições aos serviços subjacentes, coletando e apresentando resultados em uma interface unificada~\cite{white2024advancing,xu2025genai}. Os tipos de conteúdo envolvidos são estruturalmente distintos por natureza: um registro de transporte (voo, trem, ônibus) é tipicamente identificado por códigos, operadores e coordenadas geográficas, enquanto um registro de hospedagem carrega nome, endereço, comodidades e categoria. Apesar dessa diversidade, ferramentas de reserva corporativa e gestores de viagens esperam uma única superfície de busca em linguagem natural que funcione de forma uniforme em todos os tipos de conteúdo, independentemente do número ou topologia dos serviços subjacentes.
+O mercado de viagens corporativas representa um dos setores de maior complexidade informacional no cenário empresarial contemporâneo. Globalmente, as despesas com viagens corporativas movimentam trilhões de dólares anualmente, e a gestão eficiente dessas despesas é uma prioridade estratégica para organizações de todos os portes. Plataformas agregadoras de viagens corporativas surgiram como solução para centralizar o acesso a múltiplos serviços heterogêneos — inventários de hotéis, redes ferroviárias, companhias aéreas e transporte terrestre — em uma interface unificada para o viajante e para os gestores de viagem corporativa. Do ponto de vista de sistemas de informação empresariais, o agregador atua como centralizador: recebe a intenção do viajante e encaminha requisições aos serviços subjacentes, coletando e apresentando resultados consolidados~\cite{white2024advancing,xu2025genai}.
+
+A heterogeneidade estrutural dos conteúdos envolvidos é uma característica intrínseca desse domínio. Um registro de transporte ferroviário é tipicamente identificado por códigos de estação, operadores ferroviários, coordenadas geográficas e nomenclaturas próprias de cada rede nacional — como \textit{``Frankfurt Hbf''}, \textit{``Paris Gare de Lyon''} ou \textit{``London Waterloo''}. Um registro hoteleiro, por sua vez, carrega nome do estabelecimento, endereço, categoria, comodidades e avaliações de hóspedes. Cada serviço é mantido por um provedor independente com seu próprio esquema de dados, vocabulário e interface de consulta. Apesar dessa diversidade, ferramentas de reserva corporativa e gestores de viagens esperam uma única superfície de busca em linguagem natural que funcione de forma uniforme em todos os tipos de conteúdo, independentemente do número ou topologia dos serviços subjacentes.
+
+A crescente adoção de interfaces conversacionais e assistentes baseados em linguagem natural pelos usuários finais intensifica essa demanda. Usuários esperam poder formular consultas como \textit{``estações de trem perto do aeroporto de Frankfurt''} ou \textit{``hotéis no centro de Berlim com café da manhã incluído''} e receber resultados relevantes sem precisar conhecer os sistemas subjacentes, as convenções de nomenclatura de cada serviço ou a estrutura de dados de cada provedor. Essa expectativa cria uma lacuna entre o que os usuários desejam expressar e o que os sistemas atuais conseguem processar de forma eficaz.
 
 \section{Definição do Problema}
 \label{sec:problema}
 
-Apesar do papel centralizador dos agregadores, a camada de busca de muitos sistemas implantados permanece léxica e por vertical. Cada serviço de conteúdo expõe seu próprio \textit{endpoint}; o agregador encaminha a \textit{string} de consulta bruta para todos os serviços e aplica um ranqueamento fixo baseado em prioridade à união dos resultados. A recuperação dentro de cada serviço baseia-se em correspondência de padrões ou substrings contra campos de nome. Esse design falha em vários tipos de consulta praticamente relevantes:
+Apesar do papel centralizador dos agregadores de viagem corporativa, a camada de busca de muitos sistemas atualmente implantados permanece léxica e organizada por vertical de conteúdo. Cada serviço — hotéis, ferroviário, aéreo — expõe seu próprio \textit{endpoint} de busca; o agregador encaminha a \textit{string} de consulta bruta para todos os serviços disponíveis em um processo de \textit{fan-out} indiscriminado, e aplica um ranqueamento fixo baseado em prioridade à união dos resultados retornados. A recuperação dentro de cada serviço baseia-se em correspondência de padrões ou substrings contra campos de nome e código.
+
+Esse design apresenta limitações práticas significativas que comprometem a qualidade da experiência de busca:
 
 \begin{itemize}
-  \item uma consulta com erro de digitação (p.ex., \textit{``Munchen Hbf''} em vez de \textit{``München Hbf''}) não retorna correspondência;
-  \item uma consulta multilíngue (p.ex., em português: \textit{``estação de trem em Paris''}) não pode ser comparada lexicalmente com nomes em inglês ou alemão;
-  \item uma consulta que se refere a uma localização implícita (p.ex., \textit{``Alemanha''}) em vez de uma cidade específica não é resolvida para as cidades relevantes;
-  \item uma consulta que abrange múltiplas verticais (p.ex., \textit{``estações de trem e hotéis em Londres''}) deve ser atualmente dividida entre \textit{endpoints} pelo solicitante, que precisa conhecer a topologia dos serviços antecipadamente.
+  \item \textbf{Erros de digitação e abreviações:} uma consulta como \textit{``Munchen Hbf''} (sem o trema) não retorna correspondência para \textit{``München Hauptbahnhof''}, assim como \textit{``CDG''} pode não mapear para \textit{``Paris Charles de Gaulle''}. O modelo léxico exige correspondência exata de tokens, sem tolerância a variações ortográficas;
+
+  \item \textbf{Consultas multilíngues:} uma consulta formulada em português, como \textit{``estação de trem em Paris''}, não pode ser comparada lexicalmente com registros indexados em inglês (\textit{``Paris train station''}) ou francês (\textit{``Gare de Paris''}). A barreira linguística torna inoperante qualquer consulta que não utilize o idioma nativo do índice;
+
+  \item \textbf{Localizações implícitas:} consultas que se referem a regiões amplas, como \textit{``Alemanha''} ou \textit{``norte da Itália''}, em vez de cidades específicas, não são resolvidas para os pontos de interesse relevantes (\textit{``Frankfurt''}, \textit{``Berlim''}, \textit{``Munique''}). O sistema espera que o usuário especifique a cidade exata;
+
+  \item \textbf{Consultas funcionais ou descritivas:} uma consulta como \textit{``terminal ferroviário central de alta velocidade''} ou \textit{``estação com conexão para Eurostar''} descreve características funcionais do serviço, não seu nome. Modelos léxicos não conseguem inferir relevância a partir de descrições funcionais;
+
+  \item \textbf{Consultas cross-vertical:} uma consulta como \textit{``estações de trem e hotéis em Londres''} abrange múltiplas verticais de conteúdo simultaneamente. No sistema atual, o usuário precisa formular buscas separadas em cada \textit{endpoint}, conhecendo antecipadamente a topologia dos serviços disponíveis. Essa exigência é incompatível com interfaces de linguagem natural.
 \end{itemize}
 
-Nesse cenário, a Recuperação Aumentada por Geração (RAG, do inglês \textit{Retrieval-Augmented Generation}) emerge como uma abordagem promissora que combina memória paramétrica e não-paramétrica para aprimorar a qualidade das respostas em tarefas intensivas em conhecimento~\cite{lewis2020retrieval}. Ao combinar a capacidade de recuperação semântica com modelos de linguagem de grande escala (LLMs, do inglês \textit{Large Language Models}), sistemas baseados em recuperação densa permitem superar as limitações do casamento léxico ao comparar consultas e documentos em um espaço vetorial contínuo~\cite{reimers2019sentence}.
+Além das limitações de qualidade de recuperação, o \textit{fan-out} indiscriminado para todos os serviços introduz ineficiência computacional: consultas que se referem exclusivamente a hotéis também consultam o serviço ferroviário, e vice-versa, gerando latência e carga desnecessárias nos serviços subjacentes.
+
+Nesse cenário, avanços recentes em modelos de linguagem de grande escala (LLMs, do inglês \textit{Large Language Models}) e recuperação semântica densa abrem novas possibilidades para endereçar essas limitações. A recuperação densa, baseada em representações vetoriais contínuas de consultas e documentos, permite comparar semanticamente expressões que não compartilham vocabulário~\cite{reimers2019sentence,devlin2019bert}. LLMs, por sua vez, demonstram capacidade de interpretar intenções expressas em linguagem natural e extrair estruturas de dados relevantes a partir delas~\cite{govardhanan2026semantic}. A combinação dessas duas tecnologias oferece um caminho promissor para superar as limitações dos sistemas léxicos atuais sem exigir modificações nos serviços legados.
+
+É importante distinguir a abordagem proposta neste trabalho do paradigma de Recuperação Aumentada por Geração (RAG, do inglês \textit{Retrieval-Augmented Generation})~\cite{lewis2020retrieval}. O RAG combina recuperação com uma etapa de geração, na qual o LLM sintetiza uma resposta em texto livre condicionada nos trechos recuperados. O sistema descrito neste trabalho realiza apenas a etapa de recuperação: ele retorna registros ranqueados do catálogo (estações ferroviárias, hotéis) sem gerar nenhum texto derivado. O LLM é utilizado exclusivamente como interpretador de intenção (\textit{intent parser}), não como gerador de respostas. Ao longo deste trabalho, utiliza-se o termo \emph{recuperação semântica densa} para descrever o componente de recuperação.
 
 \section{Questões de Pesquisa}
 \label{sec:questoes}
 
-Este trabalho investiga como a integração de um parser de intenção baseado em LLM, roteamento seletivo e recuperação semântica densa pode aprimorar a qualidade de ranqueamento em sistemas agregadores de viagem corporativa. Para tanto, as seguintes questões de pesquisa orientam a investigação:
+Este trabalho investiga como a integração de um parser de intenção baseado em LLM, roteamento seletivo e recuperação semântica densa pode aprimorar a qualidade de ranqueamento em um agregador corporativo de viagens real, operando sobre conteúdo heterogêneo ferroviário e hoteleiro. A investigação é orientada pelas seguintes questões de pesquisa:
+
+\begin{description}
+  \item[\textbf{QP1:}] Em que medida a arquitetura proposta, combinando recuperação semântica densa com roteamento de intenção baseado em LLM, melhora a qualidade de ranqueamento em relação à busca léxica atualmente utilizada no agregador?
+
+  Esta questão avalia o ganho global de qualidade de recuperação ao substituir o modelo léxico de produção pela arquitetura proposta. A métrica principal é o nDCG@5 (\textit{Normalized Discounted Cumulative Gain} em 5 posições), que pondera a relevância dos resultados pela sua posição no ranqueamento~\cite{jarvelin2002cumulated}. Busca-se quantificar em que medida a recuperação semântica densa supera a correspondência léxica em um corpus real de viagens corporativas.
+
+  \item[\textbf{QP2:}] Com que acurácia uma única chamada a um LLM consegue identificar as verticais de conteúdo solicitadas a partir de uma consulta em linguagem natural?
+
+  Esta questão isola o componente de interpretação de intenção da arquitetura proposta. O parser de intenção deve identificar, a partir de uma consulta em linguagem natural, quais verticais de conteúdo (ferroviário, hoteleiro ou ambos) são relevantes para a consulta. A acurácia desse componente determina a correção do roteamento seletivo e influencia diretamente a qualidade dos resultados retornados.
+
+  \item[\textbf{QP3:}] Como os ganhos de recuperação variam entre categorias de consulta, tais como consultas com erros de digitação ou abreviações, escritas em outros idiomas, descritas por função ou contexto, ou formuladas como requisições detalhadas?
+
+  Esta questão examina se os ganhos observados em QP1 são uniformes entre tipos de consulta ou se se concentram em categorias específicas. A análise por categoria permite identificar onde a recuperação semântica densa e o roteamento por intenção trazem os maiores benefícios, e onde as limitações permanecem.
+\end{description}
+
+\section{Objetivos}
+\label{sec:objetivos}
+
+\subsection{Objetivo Geral}
+\label{sec:obj-geral}
+
+Propor, implementar e avaliar empiricamente uma arquitetura de busca que integra um parser de intenção baseado em LLM, roteamento seletivo de verticais e recuperação semântica densa em um agregador corporativo de viagens existente, sem modificar os serviços legados subjacentes, e comparar sua qualidade de ranqueamento com \textit{baselines} léxico e semântico sobre um conjunto de avaliação com 90 consultas em seis categorias.
+
+\subsection{Objetivos Específicos}
+\label{sec:obj-especificos}
 
 \begin{itemize}
-  \item \textbf{QP1:} Em que medida a arquitetura proposta, combinando recuperação semântica densa com roteamento de intenção baseado em LLM, melhora a qualidade de ranqueamento em relação à busca léxica atualmente utilizada no agregador?
-  \item \textbf{QP2:} Com que acurácia uma única chamada a um LLM consegue identificar as verticais solicitadas a partir de uma consulta em linguagem natural?
-  \item \textbf{QP3:} Como os ganhos de recuperação variam entre categorias de consulta, tais como consultas com erros de digitação ou abreviações, escritas em outros idiomas, descritas por função ou contexto, ou formuladas como requisições detalhadas?
+  \item \textbf{OE1:} Caracterizar as limitações dos mecanismos de busca léxicos em sistemas agregadores de viagem corporativa, com ênfase em consultas ambíguas, multilíngues e cross-vertical;
+
+  \item \textbf{OE2:} Projetar uma arquitetura que combine parser de intenção LLM, roteamento seletivo e recuperação densa, integrável de forma não invasiva a um agregador existente;
+
+  \item \textbf{OE3:} Construir um conjunto de avaliação com consultas representativas das categorias de dificuldade identificadas, com julgamentos de relevância binários;
+
+  \item \textbf{OE4:} Avaliar empiricamente a arquitetura proposta em relação a um \textit{baseline} léxico de produção e a um \textit{baseline} semântico de \textit{fan-out}, utilizando nDCG@5, P@5 e MRR como métricas de avaliação;
+
+  \item \textbf{OE5:} Analisar os ganhos de recuperação por categoria de consulta e identificar os componentes da arquitetura que mais contribuem para a melhoria de qualidade.
 \end{itemize}
 
 \section{Contribuições}
 \label{sec:contribuicoes}
 
-As principais contribuições deste trabalho, no contexto de um agregador corporativo de viagens real que manipula conteúdo heterogêneo ferroviário e hoteleiro, são:
+As principais contribuições deste trabalho, desenvolvidas no contexto de um agregador corporativo de viagens real que manipula conteúdo heterogêneo ferroviário e hoteleiro, são:
 
-\begin{itemize}
-  \item uma arquitetura que combina um parser de intenção LLM em chamada única, roteamento seletivo e recuperação densa por serviço, integrada de forma não invasiva a um agregador corporativo de viagens existente (Capítulo~\ref{chap:arquitetura});
-  \item um conjunto de avaliação de 90 consultas em seis categorias com julgamentos de relevância binários (Capítulo~\ref{chap:metodologia});
-  \item uma comparação empírica contra o \textit{baseline} léxico de produção e um \textit{baseline} semântico de \textit{fan-out} sobre 90 consultas e seis categorias de consulta (Capítulo~\ref{chap:resultados}).
-\end{itemize}
+\begin{enumerate}
+  \item \textbf{Arquitetura integrada não invasiva:} uma arquitetura que combina um parser de intenção LLM em chamada única, roteamento seletivo e recuperação semântica densa por serviço, implantada como um \textit{endpoint} adicional de um agregador corporativo de viagens existente sem modificar os serviços legados. A arquitetura é descrita em detalhes no Capítulo~\ref{chap:arquitetura}.
+
+  \item \textbf{Conjunto de avaliação em domínio corporativo:} um conjunto de avaliação de 90 consultas distribuídas em seis categorias — cidade explícita, semântica, ambígua, erros de digitação e abreviações, longa e multilíngue — com julgamentos de relevância binários sobre 45.973 registros ferroviários e 16.723 hotéis. O conjunto é descrito no Capítulo~\ref{chap:metodologia}.
+
+  \item \textbf{Avaliação empírica comparativa:} uma comparação empírica entre a arquitetura proposta (P2), um \textit{baseline} léxico de produção (B1) e um \textit{baseline} semântico de \textit{fan-out} (B2), utilizando nDCG@5, P@5 e MRR como métricas, com análise por categoria de consulta e teste de significância estatística de Wilcoxon. Os resultados são apresentados no Capítulo~\ref{chap:resultados}.
+\end{enumerate}
 
 \section{Organização do Trabalho}
 \label{sec:organizacao}
 
-O restante deste trabalho está organizado da seguinte forma. O Capítulo~\ref{chap:fundamentacao} apresenta a fundamentação teórica sobre recuperação de informação, representações densas, LLMs e sistemas agregadores de viagem. O Capítulo~\ref{chap:relacionados} discute os trabalhos relacionados. O Capítulo~\ref{chap:arquitetura} descreve a arquitetura proposta. O Capítulo~\ref{chap:metodologia} detalha a metodologia de avaliação. O Capítulo~\ref{chap:resultados} reporta os resultados. O Capítulo~\ref{chap:discussao} discute implicações e ameaças à validade. O Capítulo~\ref{chap:conclusao} conclui o trabalho.
+O restante deste trabalho está organizado da seguinte forma.
+
+O Capítulo~\ref{chap:fundamentacao} apresenta a fundamentação teórica necessária para compreender as contribuições deste trabalho, cobrindo os fundamentos de recuperação de informação e busca léxica, recuperação semântica densa, modelos de linguagem de grande escala, interpretação de intenção em linguagem natural e sistemas agregadores de viagem corporativa.
+
+O Capítulo~\ref{chap:relacionados} discute os trabalhos relacionados, posicionando a presente proposta em relação à literatura existente sobre recuperação densa, uso de LLMs para compreensão e roteamento de consultas, e aplicações de busca com LLMs no domínio de viagens.
+
+O Capítulo~\ref{chap:arquitetura} descreve a arquitetura proposta em detalhes, incluindo o \textit{pipeline} de busca atual do agregador, a visão geral da nova arquitetura, o parser de intenção baseado em LLM, o mecanismo de roteamento seletivo, a indexação e recuperação semântica e a integração com o sistema existente.
+
+O Capítulo~\ref{chap:metodologia} detalha a metodologia de avaliação, incluindo o corpus utilizado, o conjunto de consultas, os critérios de julgamento de relevância, as configurações comparadas e as métricas de avaliação adotadas.
+
+O Capítulo~\ref{chap:resultados} reporta os resultados da avaliação empírica, com análise da qualidade geral de recuperação, acurácia do parser de intenção, resultados por categoria de consulta e análise qualitativa de casos representativos.
+
+O Capítulo~\ref{chap:discussao} discute as implicações dos resultados para sistemas de informação corporativos, as limitações do trabalho e as ameaças à validade interna e externa.
+
+O Capítulo~\ref{chap:conclusao} conclui o trabalho, sintetizando as contribuições, respondendo às questões de pesquisa e apontando direções para trabalhos futuros.
